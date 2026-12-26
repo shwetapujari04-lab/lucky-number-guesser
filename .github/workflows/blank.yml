@@ -1,0 +1,549 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Lucky Number Guesser 3.0</title>
+
+<style>
+
+body {
+    background: linear-gradient(-45deg, #141E30, #243B55, #42275a, #734b6d);
+    background-size: 400% 400%;
+    animation: backgroundMove 10s infinite;
+    font-family: Arial;
+    text-align: center;
+    color: white;
+    padding: 30px 10px;
+}
+
+@keyframes backgroundMove {
+    0% {background-position: 0% 50%;}
+    50% {background-position: 100% 50%;}
+    100% {background-position: 0% 50%;}
+}
+
+.game {
+    background: rgba(255,255,255,0.12);
+    padding: 25px;
+    max-width: 430px;
+    margin: auto;
+    border-radius: 25px;
+    box-shadow: 0 0 25px black;
+}
+
+h1 {
+    color: gold;
+    text-shadow: 0 0 15px gold;
+}
+
+h2 {
+    color: gold;
+}
+
+button {
+    background: gold;
+    color: black;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+    margin: 7px;
+    transition: 0.3s;
+}
+
+button:hover {
+    background: orange;
+    transform: scale(1.08);
+    box-shadow: 0 0 15px gold;
+}
+
+input {
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    width: 75%;
+    text-align: center;
+    font-size: 16px;
+}
+
+.stats {
+    color: gold;
+    font-size: 18px;
+}
+
+#result {
+    font-size: 18px;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.leaderboard {
+    margin: 25px auto;
+    width: 100%;
+    border-collapse: collapse;
+    background: rgba(0,0,0,0.25);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.leaderboard th,
+.leaderboard td {
+    border: 1px solid #ffffff55;
+    padding: 10px 5px;
+    font-size: 13px;
+}
+
+.leaderboard th {
+    color: gold;
+}
+
+#leaderboardMessage {
+    color: #ddd;
+    font-size: 13px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+<h1>🍀 LUCKY NUMBER GUESSER</h1>
+
+<h3>🎮 Welcome to the Ultimate Game!</h3>
+
+<div id="welcome">
+
+<p>Enter your name:</p>
+<input type="text" id="name" placeholder="Your name">
+
+<p>Do you want to guess your lucky number?</p>
+
+<button onclick="question2()">YES</button>
+<button onclick="noGame()">NO</button>
+
+</div>
+
+<div id="second" style="display:none;">
+
+<p>Are you ready to play?</p>
+
+<button onclick="startGame()">YES</button>
+<button onclick="notReady()">NO</button>
+
+</div>
+
+<div id="gameArea" style="display:none;">
+
+<p id="player"></p>
+
+<p>Guess a number between 1 and 20!</p>
+
+<div class="stats">
+
+❤️ Chances: <span id="lives">5</span>
+
+<br><br>
+
+⏱️ Time: <span id="timer">60</span> seconds
+
+</div>
+
+<br>
+
+<input type="number" id="guess"
+placeholder="Enter your guess" min="1" max="20">
+
+<br><br>
+
+<button onclick="checkGuess()">GUESS</button>
+
+<p id="result"></p>
+
+</div>
+
+<button id="restart" onclick="restartGame()"
+style="display:none;">🔄 RESTART GAME</button>
+
+<p id="finalMessage"></p>
+
+<hr>
+
+<h2>🏆 TOP 10 LEADERBOARD</h2>
+
+<p id="leaderboardMessage">
+Best players appear here!
+</p>
+
+<table class="leaderboard">
+
+<thead>
+<tr>
+<th>Rank</th>
+<th>Player</th>
+<th>Attempts</th>
+<th>Time Left</th>
+</tr>
+</thead>
+
+<tbody id="leaderboardBody">
+</tbody>
+
+</table>
+
+<p style="color:gold;">🏆 Made by Manas</p>
+
+</div>
+
+<script>
+
+// GAME VARIABLES
+
+var luckyNumber;
+var attempts;
+var lives;
+var timeLeft;
+var timer;
+var gameOver = false;
+
+// LEADERBOARD STORAGE KEY
+
+var storageKey = "ManasLuckyLeaderboard";
+
+// SOUND FUNCTION
+
+function sound(frequency) {
+
+    var audio = new (window.AudioContext ||
+    window.webkitAudioContext)();
+
+    var oscillator = audio.createOscillator();
+
+    oscillator.frequency.value = frequency;
+
+    oscillator.connect(audio.destination);
+
+    oscillator.start();
+
+    oscillator.stop(audio.currentTime + 0.2);
+
+}
+
+// FIRST QUESTION
+
+function question2() {
+
+    var name = document.getElementById("name").value.trim();
+
+    if (name == "") {
+        alert("Please enter your name first!");
+        return;
+    }
+
+    document.getElementById("welcome").style.display = "none";
+
+    document.getElementById("second").style.display = "block";
+
+}
+
+// NO ANSWER
+
+function noGame() {
+
+    document.getElementById("welcome").style.display = "none";
+
+    document.getElementById("finalMessage").innerHTML =
+    "No problem! Maybe next time! 😊";
+
+    document.getElementById("restart").style.display = "inline-block";
+
+}
+
+// NOT READY
+
+function notReady() {
+
+    document.getElementById("second").style.display = "none";
+
+    document.getElementById("finalMessage").innerHTML =
+    "Come back when you are ready! 😊";
+
+    document.getElementById("restart").style.display = "inline-block";
+
+}
+
+// START GAME
+
+function startGame() {
+
+    luckyNumber = Math.floor(Math.random() * 20) + 1;
+
+    attempts = 0;
+    lives = 5;
+    timeLeft = 60;
+    gameOver = false;
+
+    document.getElementById("second").style.display = "none";
+
+    document.getElementById("gameArea").style.display = "block";
+
+    document.getElementById("restart").style.display = "none";
+
+    document.getElementById("finalMessage").innerHTML = "";
+
+    document.getElementById("player").innerHTML =
+    "Good luck, " + document.getElementById("name").value + "!";
+
+    document.getElementById("lives").innerHTML = lives;
+
+    document.getElementById("timer").innerHTML = timeLeft;
+
+    document.getElementById("result").innerHTML =
+    "You have 5 chances. Start guessing!";
+
+    document.getElementById("guess").value = "";
+
+    document.getElementById("guess").disabled = false;
+
+    clearInterval(timer);
+
+    timer = setInterval(function() {
+
+        timeLeft--;
+
+        document.getElementById("timer").innerHTML = timeLeft;
+
+        if (timeLeft <= 0) {
+
+            clearInterval(timer);
+
+            endGame("⏰ TIME UP! The lucky number was " + luckyNumber);
+
+        }
+
+    }, 1000);
+
+}
+
+// CHECK GUESS
+
+function checkGuess() {
+
+    if (gameOver) return;
+
+    var guessText = document.getElementById("guess").value;
+
+    var guess = Number(guessText);
+
+    if (guessText === "" ||
+        !Number.isInteger(guess) ||
+        guess < 1 || guess > 20) {
+
+        document.getElementById("result").innerHTML =
+        "Enter a whole number between 1 and 20!";
+
+        return;
+    }
+
+    attempts++;
+
+    if (guess == luckyNumber) {
+
+        sound(800);
+
+        clearInterval(timer);
+
+        gameOver = true;
+
+        saveScore();
+
+        endGame(
+        "🎉 CONGRATULATIONS! You found your lucky number in " +
+        attempts + " attempts!"
+        );
+
+    }
+
+    else {
+
+        lives--;
+
+        document.getElementById("lives").innerHTML = lives;
+
+        sound(250);
+
+        if (guess > luckyNumber) {
+
+            document.getElementById("result").innerHTML =
+            "📉 Too high! Try a smaller number.";
+
+        }
+
+        else {
+
+            document.getElementById("result").innerHTML =
+            "📈 Too low! Try a bigger number.";
+
+        }
+
+        if (lives <= 0) {
+
+            clearInterval(timer);
+
+            endGame(
+            "💔 GAME OVER! The lucky number was " + luckyNumber
+            );
+
+        }
+
+    }
+
+    document.getElementById("guess").value = "";
+
+}
+
+// SAVE WINNING SCORE
+
+function saveScore() {
+
+    var scores = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    var playerName =
+    document.getElementById("name").value.trim();
+
+    var newScore = {
+
+        name: playerName,
+
+        attempts: attempts,
+
+        time: timeLeft
+
+    };
+
+    scores.push(newScore);
+
+    // Sort by fewer attempts first.
+    // If attempts are equal, more time left wins.
+
+    scores.sort(function(a, b) {
+
+        if (a.attempts !== b.attempts) {
+            return a.attempts - b.attempts;
+        }
+
+        return b.time - a.time;
+
+    });
+
+    // Keep only the top 10 players.
+
+    scores = scores.slice(0, 10);
+
+    localStorage.setItem(
+        storageKey,
+        JSON.stringify(scores)
+    );
+
+    displayLeaderboard();
+
+}
+
+// DISPLAY LEADERBOARD
+
+function displayLeaderboard() {
+
+    var scores = JSON.parse(
+        localStorage.getItem(storageKey) || "[]"
+    );
+
+    var table = document.getElementById("leaderboardBody");
+
+    table.innerHTML = "";
+
+    document.getElementById("leaderboardMessage").innerHTML =
+    scores.length == 0
+    ? "No winners yet. Be the first champion!"
+    : "These are our best players!";
+
+    for (var i = 0; i < scores.length; i++) {
+
+        var row = document.createElement("tr");
+
+        var values = [
+            i + 1,
+            scores[i].name,
+            scores[i].attempts,
+            scores[i].time + " sec"
+        ];
+
+        for (var j = 0; j < values.length; j++) {
+
+            var cell = document.createElement("td");
+
+            cell.textContent = values[j];
+
+            row.appendChild(cell);
+
+        }
+
+        if (i == 0) {
+            row.style.color = "gold";
+        }
+
+        table.appendChild(row);
+
+    }
+
+}
+
+// END GAME
+
+function endGame(message) {
+
+    gameOver = true;
+
+    clearInterval(timer);
+
+    document.getElementById("guess").disabled = true;
+
+    document.getElementById("result").innerHTML = message;
+
+    document.getElementById("restart").style.display = "inline-block";
+
+}
+
+// RESTART GAME
+
+function restartGame() {
+
+    clearInterval(timer);
+
+    gameOver = false;
+
+    document.getElementById("gameArea").style.display = "none";
+
+    document.getElementById("second").style.display = "none";
+
+    document.getElementById("welcome").style.display = "block";
+
+    document.getElementById("restart").style.display = "none";
+
+    document.getElementById("finalMessage").innerHTML = "";
+
+    document.getElementById("name").value = "";
+
+}
+
+// LOAD SAVED LEADERBOARD
+
+displayLeaderboard();
+
+</script>
+
+</body>
+</html>
